@@ -62,6 +62,9 @@ export async function runOptimize(cwd: string, opts: OptimizeOptions): Promise<O
     let bestIteration: number | null = null;
     let bestCandidate: number | null = null;
 
+    let latestTrain = baselineTrain;
+    let latestValidation = baselineValidation;
+
     const iterations: OptimizeReport['iterations'] = [];
     const history: string[] = [];
 
@@ -70,8 +73,8 @@ export async function runOptimize(cwd: string, opts: OptimizeOptions): Promise<O
     if (!opts.dryRun) {
         for (let iter = 1; iter <= config.optimizer.maxIterations; iter++) {
             console.log(`\nIteration ${iter}:`);
-            const failureSummary = buildFailureSummary([baselineValidation]);
-            const evalSummary = buildEvalSummary({ train: baselineTrain, validation: baselineValidation }, history);
+            const failureSummary = buildFailureSummary([latestValidation]);
+            const evalSummary = buildEvalSummary({ train: latestTrain, validation: latestValidation }, history);
             const candidates = await model.proposeCandidates(
                 { skillText: bestSkill, evalSummary, failureSummary, maxSkillBytes: config.maxSkillBytes },
                 config.optimizer.candidatesPerIteration,
@@ -110,6 +113,8 @@ export async function runOptimize(cwd: string, opts: OptimizeOptions): Promise<O
                         bestValidation = valRes.score;
                         bestIteration = iter;
                         bestCandidate = candidateNum;
+                        latestTrain = trainRes;
+                        latestValidation = valRes;
                         console.log(`  candidate ${candidateNum}: train ${trainRes.score.toFixed(2)}  validation ${valRes.score.toFixed(2)}  accepted`);
                         outcomes.push({ candidate: candidateNum, status: 'accepted', trainScore: trainRes.score, validationScore: valRes.score, ...artifacts });
                         history.push(`iter ${iter} candidate ${candidateNum}: validation ${valRes.score.toFixed(2)} accepted`);
