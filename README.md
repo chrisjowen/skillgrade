@@ -70,6 +70,25 @@ Reports are saved to `$TMPDIR/skillgrade/<skill-name>/results/`. Override with `
 | `--threshold=0.8` | Pass rate threshold for CI mode |
 | `--preview` | Show CLI results after running |
 
+## Optimizing a skill
+
+`skillgrade optimize` automatically improves a `SKILL.md`. It proposes full-file rewrites
+with an LLM, evaluates each against held-out validation evals, and keeps only edits that
+improve the validation score. Tasks are split into `train` / `validation` / `test` via an
+optional `group:` field on each task in your `eval.yaml` (the same file `skillgrade run` uses;
+untagged tasks default to `train`).
+
+```bash
+skillgrade optimize --config optimize.yaml
+```
+
+Flags: `--dry-run` (baseline only), `--max-iterations N`, `--candidates-per-iteration N`,
+`--output DIR`, `--debug` (keep temp dirs).
+
+Results land in `.skillgrade/optimize/` (`best.SKILL.md`, `optimize-report.json`, per-candidate
+diffs). The original `SKILL.md` is never overwritten — promote manually with
+`cp best.SKILL.md SKILL.md`. See `examples/caveman-optimize/` for a full example.
+
 ## eval.yaml Reference
 
 ```yaml
