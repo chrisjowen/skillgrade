@@ -1,0 +1,34 @@
+skill:
+  path: ./SKILL.md
+
+eval: ./eval.yaml
+
+optimizer:
+  provider: anthropic
+  model: claude-sonnet-4-20250514
+  max_iterations: 3
+  candidates_per_iteration: 2
+  temperature: 0.4
+
+mutation:
+  max_skill_bytes: 20000
+
+acceptance:
+  minimum_improvement: 0.02
+  train_gate: true
+
+execution:
+  trials:
+    train: 1
+    validation: 3
+    test: 5
+  parallel: 1
+  timeout_seconds: 600
+  run_test_at_baseline: false
+
+output:
+  dir: ./.skillgrade/optimize
+  best_skill: ./best.SKILL.md
+  write_candidate_skills: true
+  write_candidate_diffs: true
+  write_reports: true

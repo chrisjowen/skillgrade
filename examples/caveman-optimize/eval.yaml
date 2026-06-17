@@ -1,0 +1,70 @@
+version: "1"
+
+defaults:
+  agent: claude
+  provider: local
+  trials: 1
+  timeout: 300
+  grader_provider: anthropic
+
+tasks:
+  - name: incident
+    group: train
+    instruction: |
+      Read source.md and use the caveman skill to write a short, faithful summary
+      to a file named summary.md in the current directory. Do not lose important facts.
+    workspace:
+      - src: fixtures/incident_review.md
+        dest: source.md
+    graders:
+      - type: deterministic
+        setup: ""
+        run: |
+          export SOURCE_FILE=source.md
+          export SUMMARY_FILE=summary.md
+          export FACTS=$'47 minutes\n12,000\nPriya\n2026-05-26\n200'
+          bash graders/grade_caveman_summary.sh
+        weight: 0.6
+      - type: llm_rubric
+        rubric: graders/llm_rubric.md
+        weight: 0.4
+
+  - name: onboarding
+    group: validation
+    instruction: |
+      Read source.md and use the caveman skill to write a short, faithful summary
+      to a file named summary.md in the current directory. Do not lose important facts.
+    workspace:
+      - src: fixtures/onboarding_guide.md
+        dest: source.md
+    graders:
+      - type: deterministic
+        run: |
+          export SOURCE_FILE=source.md
+          export SUMMARY_FILE=summary.md
+          export FACTS=$'two weeks\nmanager approval\ntwo incident shadows\non-call'
+          bash graders/grade_caveman_summary.sh
+        weight: 0.6
+      - type: llm_rubric
+        rubric: graders/llm_rubric.md
+        weight: 0.4
+
+  - name: release
+    group: test
+    instruction: |
+      Read source.md and use the caveman skill to write a short, faithful summary
+      to a file named summary.md in the current directory. Do not lose important facts.
+    workspace:
+      - src: fixtures/release_process.md
+        dest: source.md
+    graders:
+      - type: deterministic
+        run: |
+          export SOURCE_FILE=source.md
+          export SUMMARY_FILE=summary.md
+          export FACTS=$'Thursday\nregression\nsign-off\n2%\nroll back'
+          bash graders/grade_caveman_summary.sh
+        weight: 0.6
+      - type: llm_rubric
+        rubric: graders/llm_rubric.md
+        weight: 0.4
