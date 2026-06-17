@@ -3,7 +3,7 @@ import * as path from 'path';
 import { loadEvalConfig, resolveTask } from '../core/config';
 import { prepareTempTaskDir } from '../commands/run';
 import { EvalRunner, EvalRunOptions } from '../evalRunner';
-import { createAgent } from '../agents/registry';
+import { createAgent, AgentConfig } from '../agents/registry';
 import { DockerProvider } from '../providers/docker';
 import { LocalProvider } from '../providers/local';
 import { GraderResult } from '../types';
@@ -51,7 +51,23 @@ export async function runEvalGroup(
 
     for (const taskDef of tasksInGroup) {
         const resolved = await resolveTask(taskDef, evalConfig.defaults, config.evalDir);
-        const agent = createAgent(resolved.agent);
+
+        // Build AgentConfig mirroring run.ts — a missing ACP command is a
+        // config error so we construct the agent BEFORE the try block so the
+        // throw propagates up to the caller rather than being swallowed as a
+        // per-task process failure.
+        const agentConfig: AgentConfig = {};
+        if (resolved.agent === 'acp') {
+            if (!resolved.acp?.command) {
+                throw new Error('ACP agent requires a command. Set acp.command in eval.yaml');
+            }
+            agentConfig.acp = {
+                command: resolved.acp.command,
+                env: resolved.acp.env,
+                apiKey: env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY || env.OPENAI_API_KEY,
+            };
+        }
+        const agent = createAgent(resolved.agent, agentConfig);
         const tmpTaskDir = path.join(reportsDir, 'tmp', group, resolved.name);
 
         try {

@@ -73,4 +73,21 @@ describe('runEvalGroup', () => {
     expect(res.tasks).toEqual([]);
     expect(runEvalMock).not.toHaveBeenCalled();
   });
+
+  it('throws with an ACP-mentioning message when agent is acp but acp.command is missing', async () => {
+    resolveTaskMock.mockResolvedValueOnce({
+      name: 'v1', group: 'validation',
+      instruction: 'i', graders: [], agent: 'acp',
+      provider: 'local', trials: 1, timeout: 10,
+      workspace: [], docker: { base: 'node:20-slim' },
+      environment: { cpus: 2, memory_mb: 2048 },
+      // acp.command deliberately absent
+    });
+    await expect(
+      runEvalGroup(config, 'validation', '/cand', '/reports', {}),
+    ).rejects.toThrow(/ACP/);
+    // createAgent should never have been reached
+    const { createAgent: mockCreate } = await import('../src/agents/registry');
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
 });
