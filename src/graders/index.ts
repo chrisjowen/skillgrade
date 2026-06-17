@@ -86,8 +86,8 @@ export class DeterministicGrader implements Grader {
  *   - anthropic   → Anthropic Claude or compatible (ANTHROPIC_API_KEY; optional ANTHROPIC_BASE_URL)
  *   - openai      → OpenAI or compatible (OPENAI_API_KEY; optional OPENAI_BASE_URL for Ollama, vLLM, etc.)
  *
- * Each provider method resolves its own API key, makes the HTTP call, and
- * handles errors — returning a zero-score GraderResult on any failure.
+ * All HTTP calls and empty-response detection are delegated to `callLLM` in
+ * `../core/llm` — this grader catches any thrown error and surfaces it as `details`.
  */
 export class LLMGrader implements Grader {
 
@@ -176,7 +176,7 @@ Respond with ONLY a JSON object: {"score": <number>, "reasoning": "<brief explan
             const text = await callLLM({ provider, model, prompt, temperature: 0, env });
             return this.parseResponse(text, config);
         } catch (e) {
-            return { grader_type: 'llm_rubric', score: 0, weight: config.weight, details: String(e instanceof Error ? e.message : e) };
+            return { grader_type: 'llm_rubric', score: 0, weight: config.weight, details: e instanceof Error ? e.message : String(e) };
         }
     }
 

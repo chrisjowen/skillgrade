@@ -56,6 +56,7 @@ async function callGemini(req: LLMRequest, temperature: number): Promise<string>
         throw new Error('Missing GEMINI_API_KEY. Set the GEMINI_API_KEY environment variable to use the "gemini" provider.');
     }
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${req.model}:generateContent?key=${apiKey}`;
+    let data: any;
     try {
         const response = await fetch(url, {
             method: 'POST',
@@ -65,11 +66,13 @@ async function callGemini(req: LLMRequest, temperature: number): Promise<string>
                 generationConfig: { temperature },
             }),
         });
-        const data = await response.json() as any;
-        return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        data = await response.json();
     } catch (e) {
         throw new Error(`Gemini API error: ${e}`);
     }
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    if (!text) throw new Error(`Failed to parse LLM response: ${JSON.stringify(data).substring(0, 500)}`);
+    return text;
 }
 
 async function callAnthropic(req: LLMRequest, temperature: number, maxTokens: number): Promise<string> {
@@ -78,6 +81,7 @@ async function callAnthropic(req: LLMRequest, temperature: number, maxTokens: nu
         throw new Error('Missing ANTHROPIC_API_KEY. Set the ANTHROPIC_API_KEY environment variable to use the "anthropic" provider.');
     }
     const baseUrl = (resolveEnv(req.env, 'ANTHROPIC_BASE_URL') || 'https://api.anthropic.com/v1').replace(/\/+$/, '');
+    let data: any;
     try {
         const response = await fetch(`${baseUrl}/messages`, {
             method: 'POST',
@@ -93,11 +97,13 @@ async function callAnthropic(req: LLMRequest, temperature: number, maxTokens: nu
                 messages: [{ role: 'user', content: req.prompt }],
             }),
         });
-        const data = await response.json() as any;
-        return data?.content?.[0]?.text || '';
+        data = await response.json();
     } catch (e) {
         throw new Error(`Anthropic API error: ${e}`);
     }
+    const text = data?.content?.[0]?.text || '';
+    if (!text) throw new Error(`Failed to parse LLM response: ${JSON.stringify(data).substring(0, 500)}`);
+    return text;
 }
 
 async function callOpenAI(req: LLMRequest, temperature: number, maxTokens: number): Promise<string> {
@@ -106,6 +112,7 @@ async function callOpenAI(req: LLMRequest, temperature: number, maxTokens: numbe
         throw new Error('Missing OPENAI_API_KEY. Set the OPENAI_API_KEY environment variable to use the "openai" provider.');
     }
     const baseUrl = (resolveEnv(req.env, 'OPENAI_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    let data: any;
     try {
         const response = await fetch(`${baseUrl}/chat/completions`, {
             method: 'POST',
@@ -120,10 +127,12 @@ async function callOpenAI(req: LLMRequest, temperature: number, maxTokens: numbe
                 messages: [{ role: 'user', content: req.prompt }],
             }),
         });
-        const data = await response.json() as any;
-        const msg = data?.choices?.[0]?.message;
-        return msg?.content || msg?.reasoning_content || '';
+        data = await response.json();
     } catch (e) {
         throw new Error(`OpenAI API error: ${e}`);
     }
+    const msg = data?.choices?.[0]?.message;
+    const text = msg?.content || msg?.reasoning_content || '';
+    if (!text) throw new Error(`Failed to parse LLM response: ${JSON.stringify(data).substring(0, 500)}`);
+    return text;
 }

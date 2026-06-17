@@ -511,7 +511,7 @@ describe('LLMGrader', () => {
       globalThis.fetch = originalFetch;
     });
 
-    it('returns score 0 and Failed to parse when response has no text content', async () => {
+    it('includes raw response data in error when parsing fails', async () => {
       mockPathExists.mockResolvedValue(true as any);
       mockReadFile.mockResolvedValue('rubric content' as any);
 
@@ -530,6 +530,7 @@ describe('LLMGrader', () => {
 
       expect(result.score).toBe(0);
       expect(result.details).toContain('Failed to parse LLM response');
+      expect(result.details).toContain('deepseek-reasoning');
 
       globalThis.fetch = originalFetch;
     });
