@@ -1,6 +1,7 @@
 import { GraderConfig, GraderResult, EnvironmentProvider } from '../types';
 import * as fs from 'fs-extra';
 import * as path from 'path';
+import { callLLM, DEFAULT_MODELS as LLM_DEFAULT_MODELS, LLMProvider } from '../core/llm';
 
 export interface Grader {
     grade(
@@ -90,13 +91,6 @@ export class DeterministicGrader implements Grader {
  */
 export class LLMGrader implements Grader {
 
-    /** Default models when no model override is configured. */
-    private static readonly DEFAULT_MODELS: Record<string, string> = {
-        gemini: 'gemini-3-flash-preview',
-        anthropic: 'claude-sonnet-4-20250514',
-        openai: 'gpt-4o',
-    };
-
     async grade(
         _workspace: string,
         _provider: EnvironmentProvider,
@@ -166,130 +160,23 @@ ${transcript}
 
 Respond with ONLY a JSON object: {"score": <number>, "reasoning": "<brief explanation>"}`;
 
-        const providerName = config.provider || 'gemini';
-        const model = config.model || LLMGrader.DEFAULT_MODELS[providerName] || 'gemini-3-flash-preview';
-
-        switch (providerName) {
-            case "gemini":
-                return this.callGemini(prompt, model, config, env);
-            case "anthropic":
-                return this.callAnthropic(prompt, model, config, env);
-            case "openai":
-                return this.callOpenAI(prompt, model, config, env);
-            default:
-                return {
-                    grader_type: 'llm_rubric',
-                    score: 0,
-                    weight: config.weight,
-                    details: `Unknown grader provider: "${providerName}". Supported: gemini, anthropic, openai`,
-                };
-        }
-    }
-
-    private async callGemini(prompt: string, model: string, config: GraderConfig, env?: Record<string, string>): Promise<GraderResult> {
-        const apiKey = env?.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
-        if (!apiKey) {
+        const providerName = (config.provider || 'gemini') as string;
+        if (!['gemini', 'anthropic', 'openai'].includes(providerName)) {
             return {
                 grader_type: 'llm_rubric',
                 score: 0,
                 weight: config.weight,
-                details: 'Missing GEMINI_API_KEY. Set the GEMINI_API_KEY environment variable to use the "gemini" grader provider.'
+                details: `Unknown grader provider: "${providerName}". Supported: gemini, anthropic, openai`,
             };
         }
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const provider = providerName as LLMProvider;
+        const model = config.model || LLM_DEFAULT_MODELS[provider];
 
         try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: { temperature: 0 }
-                })
-            });
-
-            const data = await response.json() as any;
-            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const text = await callLLM({ provider, model, prompt, temperature: 0, env });
             return this.parseResponse(text, config);
         } catch (e) {
-            return { grader_type: 'llm_rubric', score: 0, weight: config.weight, details: `Gemini API error: ${e}` };
-        }
-    }
-
-    private async callAnthropic(prompt: string, model: string, config: GraderConfig, env?: Record<string, string>): Promise<GraderResult> {
-        const apiKey = env?.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            return {
-                grader_type: 'llm_rubric',
-                score: 0,
-                weight: config.weight,
-                details: 'Missing ANTHROPIC_API_KEY. Set the ANTHROPIC_API_KEY environment variable to use the "anthropic" grader provider.'
-            };
-        }
-        const baseUrl = (env?.ANTHROPIC_BASE_URL || process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1').replace(/\/+$/, '');
-        const url = `${baseUrl}/messages`;
-
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-api-key': apiKey,
-                    'anthropic-version': '2023-06-01'
-                },
-                body: JSON.stringify({
-                    model,
-                    max_tokens: 4096,
-                    messages: [{ role: 'user', content: prompt }]
-                })
-            });
-
-            const data = await response.json() as any;
-            const text = data?.content?.[0]?.text || '';
-            return this.parseResponse(text, config);
-        } catch (e) {
-            return { grader_type: 'llm_rubric', score: 0, weight: config.weight, details: `Anthropic API error: ${e}` };
-        }
-    }
-
-    private async callOpenAI(prompt: string, model: string, config: GraderConfig, env?: Record<string, string>): Promise<GraderResult> {
-        const apiKey = env?.OPENAI_API_KEY || process.env.OPENAI_API_KEY;
-        if (!apiKey) {
-            return {
-                grader_type: 'llm_rubric',
-                score: 0,
-                weight: config.weight,
-                details: 'Missing OPENAI_API_KEY. Set the OPENAI_API_KEY environment variable to use the "openai" grader provider.'
-            };
-        }
-        const baseUrl = (env?.OPENAI_BASE_URL || process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-        const url = `${baseUrl}/chat/completions`;
-
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${apiKey}`,
-                },
-                body: JSON.stringify({
-                    model,
-                    temperature: 0,
-                    max_tokens: 4096,
-                    messages: [{ role: 'user', content: prompt }],
-                }),
-            });
-
-            const data = await response.json() as any;
-            const msg = data?.choices?.[0]?.message;
-            const text = msg?.content || msg?.reasoning_content || '';
-            const result = this.parseResponse(text, config);
-            if (result.score === 0 && result.details.startsWith('Failed to parse')) {
-                result.details = `Failed to parse LLM response: ${JSON.stringify(data).substring(0, 500)}`;
-            }
-            return result;
-        } catch (e) {
-            return { grader_type: 'llm_rubric', score: 0, weight: config.weight, details: `OpenAI API error: ${e}` };
+            return { grader_type: 'llm_rubric', score: 0, weight: config.weight, details: String(e instanceof Error ? e.message : e) };
         }
     }
 
