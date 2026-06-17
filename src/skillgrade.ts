@@ -7,6 +7,7 @@
  *   skillgrade                     Run all eval tasks from eval.yaml
  *   skillgrade init                Generate eval.yaml from detected skills
  *   skillgrade preview [browser]   View results (CLI default, or browser)
+ *   skillgrade optimize            Improve a SKILL.md against held-out evals
  *   skillgrade <task-name>         Run a specific eval
  *
  * Options:
@@ -21,14 +22,13 @@
 import { runInit } from './commands/init';
 import { runEvals } from './commands/run';
 import { runPreview } from './commands/preview';
+import { runOptimize } from './optimize/command';
 import { fmt } from './utils/cli';
 import * as os from 'os';
 import * as path from 'path';
 
-async function main() {
-    const args = process.argv.slice(2);
+export async function dispatch(args: string[], cwd: string): Promise<void> {
     const command = args[0];
-    const cwd = process.cwd();
 
     // Parse global flags
     const getFlag = (name: string) => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
@@ -54,6 +54,22 @@ async function main() {
         const mode = args[1] === 'browser' ? 'browser' : 'cli';
         const outputDir = getFlag('output') || path.join(os.tmpdir(), 'skillgrade');
         await runPreview(cwd, mode, outputDir);
+        return;
+    }
+
+    if (command === 'optimize') {
+        const configPath = getFlag('config');
+        if (!configPath) {
+            throw new Error('skillgrade optimize requires --config <path> (e.g. --config=optimize.yaml)');
+        }
+        await runOptimize(cwd, {
+            config: configPath,
+            dryRun: hasFlag('dry-run'),
+            maxIterations: getFlag('max-iterations') ? parseInt(getFlag('max-iterations')!) : undefined,
+            candidatesPerIteration: getFlag('candidates-per-iteration') ? parseInt(getFlag('candidates-per-iteration')!) : undefined,
+            output: getFlag('output'),
+            debug: hasFlag('debug'),
+        });
         return;
     }
 
@@ -121,6 +137,7 @@ function printHelp() {
     skillgrade init [--force]      Generate eval.yaml (--force to overwrite)
     skillgrade preview [browser]   View results (CLI default, or browser)
     skillgrade <eval-name>         Run a specific eval
+    skillgrade optimize --config optimize.yaml   Improve a SKILL.md against held-out evals
 
   Presets:
     --smoke            Quick smoke test (5 trials, reports pass@k)
@@ -155,6 +172,10 @@ function printHelp() {
     skillgrade --agent=acp --acp-command="gemini --acp"  # use ACP-compatible agent
     skillgrade preview browser     # open web UI
 `);
+}
+
+async function main() {
+    await dispatch(process.argv.slice(2), process.cwd());
 }
 
 main().catch(err => {
