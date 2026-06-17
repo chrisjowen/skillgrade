@@ -82,7 +82,7 @@ export async function runEvalGroup(
                 failureDetails: [`process_failed: ${e instanceof Error ? e.message : e}`],
             });
         } finally {
-            await Promise.resolve(fs.remove(tmpTaskDir)).catch(() => { /* ignore */ });
+            await fs.remove(tmpTaskDir).catch(() => { /* ignore */ });
         }
     }
 

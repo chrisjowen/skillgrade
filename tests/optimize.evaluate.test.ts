@@ -8,7 +8,7 @@ vi.mock('../src/commands/run', () => ({ prepareTempTaskDir: vi.fn().mockResolved
 vi.mock('../src/agents/registry', () => ({ createAgent: vi.fn().mockReturnValue({ run: vi.fn() }) }));
 vi.mock('../src/providers/docker', () => ({ DockerProvider: class {} }));
 vi.mock('../src/providers/local', () => ({ LocalProvider: class {} }));
-vi.mock('fs-extra', () => ({ remove: vi.fn(), ensureDir: vi.fn() }));
+vi.mock('fs-extra', () => ({ remove: vi.fn().mockResolvedValue(undefined), ensureDir: vi.fn() }));
 
 const loadEvalConfigMock = vi.fn();
 const resolveTaskMock = vi.fn();
