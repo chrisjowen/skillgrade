@@ -331,6 +331,52 @@ tasks:
     const config = await loadEvalConfig('/test');
     expect(config.tasks[0].environment).toEqual({ cpus: 4, memory_mb: 4096 });
   });
+
+  it('defaults task group to "train" when unset', async () => {
+    mockPathExists.mockResolvedValue(true as any);
+    const yaml = `version: "1"
+tasks:
+  - name: t1
+    instruction: "do it"
+    graders:
+      - type: deterministic
+        run: "echo ok"
+`;
+    mockReadFile.mockResolvedValue(yaml as any);
+    const cfg = await loadEvalConfig('/test');
+    expect(cfg.tasks[0].group).toBeUndefined(); // raw config keeps it optional
+  });
+
+  it('accepts a valid group value', async () => {
+    mockPathExists.mockResolvedValue(true as any);
+    const yaml = `version: "1"
+tasks:
+  - name: t1
+    group: validation
+    instruction: "do it"
+    graders:
+      - type: deterministic
+        run: "echo ok"
+`;
+    mockReadFile.mockResolvedValue(yaml as any);
+    const cfg = await loadEvalConfig('/test');
+    expect(cfg.tasks[0].group).toBe('validation');
+  });
+
+  it('throws on an invalid group value', async () => {
+    mockPathExists.mockResolvedValue(true as any);
+    const yaml = `version: "1"
+tasks:
+  - name: t1
+    group: bogus
+    instruction: "do it"
+    graders:
+      - type: deterministic
+        run: "echo ok"
+`;
+    mockReadFile.mockResolvedValue(yaml as any);
+    await expect(loadEvalConfig('/test')).rejects.toThrow('invalid group "bogus"');
+  });
 });
 
 describe('resolveTask', () => {
@@ -529,5 +575,35 @@ describe('resolveTask', () => {
 
     const resolved = await resolveTask(task, defaults, '/base');
     expect(resolved.graders[0].setup).toBe('npm install -g typescript');
+  });
+
+  it('defaults resolved group to train', async () => {
+    mockPathExists.mockResolvedValue(false as any);
+    const task: EvalTaskConfig = {
+      name: 't1',
+      instruction: 'do it',
+      graders: [{ type: 'deterministic', run: 'echo ok', weight: 1.0 }],
+    };
+    const defaults: EvalDefaults = {
+      agent: 'gemini', provider: 'local', trials: 1, timeout: 10, threshold: 0.8,
+      docker: { base: 'node:20-slim' }, environment: { cpus: 2, memory_mb: 2048 },
+    };
+    const resolved = await resolveTask(task, defaults, '/base');
+    expect(resolved.group).toBe('train');
+  });
+
+  it('preserves an explicit resolved group', async () => {
+    mockPathExists.mockResolvedValue(false as any);
+    const task: EvalTaskConfig = {
+      name: 't1', group: 'test',
+      instruction: 'do it',
+      graders: [{ type: 'deterministic', run: 'echo ok', weight: 1.0 }],
+    };
+    const defaults: EvalDefaults = {
+      agent: 'gemini', provider: 'local', trials: 1, timeout: 10, threshold: 0.8,
+      docker: { base: 'node:20-slim' }, environment: { cpus: 2, memory_mb: 2048 },
+    };
+    const resolved = await resolveTask(task, defaults, '/base');
+    expect(resolved.group).toBe('test');
   });
 });

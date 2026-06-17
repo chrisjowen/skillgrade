@@ -60,6 +60,8 @@ export interface EvalTaskConfig {
     grader_provider?: 'gemini' | 'anthropic' | 'openai';
     docker?: DockerConfig;
     environment?: Partial<EnvironmentConfig>;
+    /** Which eval group this task belongs to (used by `skillgrade optimize`; ignored by `run`). Defaults to 'train'. */
+    group?: 'train' | 'validation' | 'test';
 }
 
 /** Top-level defaults */
@@ -100,6 +102,7 @@ export interface ResolvedTask {
     acp?: AcpConfig;        // ACP agent configuration
     docker: DockerConfig;
     environment: EnvironmentConfig;
+    group: 'train' | 'validation' | 'test';   // resolved; defaults to 'train'
 }
 
 export interface ResolvedGrader {

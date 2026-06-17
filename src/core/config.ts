@@ -115,6 +115,11 @@ function validateConfig(raw: any): EvalConfig {
             throw new Error(`Task "${t.name}" has invalid grader_provider "${t.grader_provider}", must be one of ${validGraderProviders.join(', ')}`);
         }
 
+        const validGroups = ['train', 'validation', 'test'];
+        if (t.group !== undefined && !validGroups.includes(t.group)) {
+            throw new Error(`Task "${t.name}" has invalid group "${t.group}", must be one of ${validGroups.join(', ')}`);
+        }
+
         const workspace: WorkspaceMapping[] = (t.workspace || []).map((w: any) => {
             if (typeof w === 'string') {
                 // Support shorthand: "fixtures/app.js" → same filename in workspace
@@ -153,6 +158,7 @@ function validateConfig(raw: any): EvalConfig {
             grader_provider: t.grader_provider,
             docker: t.docker,
             environment: t.environment,
+            group: t.group,
         };
     });
 
@@ -227,6 +233,7 @@ export async function resolveTask(
         acp,
         docker,
         environment,
+        group: task.group ?? 'train',
     };
 }
 
