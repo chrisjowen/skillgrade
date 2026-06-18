@@ -17,6 +17,8 @@ import { OpenCodeAgent, OpenCodeAgentConfig } from './opencode';
 
 /** Configuration for agent creation */
 export interface AgentConfig {
+    /** Model passed to the agent CLI (claude/gemini/codex), e.g. 'claude-opus-4-8' */
+    model?: string;
     /** ACP-specific configuration */
     acp?: AcpAgentConfig;
     /** OpenCode-specific configuration */
@@ -25,9 +27,9 @@ export interface AgentConfig {
 
 /** Registry of available agent implementations */
 const AGENT_REGISTRY: Record<string, (config?: AgentConfig) => BaseAgent> = {
-    gemini: () => new GeminiAgent(),
-    claude: () => new ClaudeAgent(),
-    codex: () => new CodexAgent(),
+    gemini: (config) => new GeminiAgent({ model: config?.model }),
+    claude: (config) => new ClaudeAgent({ model: config?.model }),
+    codex: (config) => new CodexAgent({ model: config?.model }),
     // ACP agent requires config, registered as placeholder
     acp: (config) => new AcpAgent(config?.acp || { command: 'gemini --acp' }),
     opencode: (config) => new OpenCodeAgent(config?.opencode || {}),

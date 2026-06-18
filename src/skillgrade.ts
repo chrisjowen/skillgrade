@@ -115,6 +115,7 @@ export async function dispatch(args: string[], cwd: string): Promise<void> {
         threshold: getFlag('threshold') ? parseFloat(getFlag('threshold')!) : undefined,
         preset,
         agent: getFlag('agent'),
+        agentModel: getFlag('agent-model'),
         provider: getFlag('provider'),
         grader: getFlag('grader'),
         output: outputDir,
@@ -150,6 +151,7 @@ function printHelp() {
     --trials=N         Override trial count (overrides preset)
     --parallel=N       Run trials concurrently
     --agent=gemini|claude|codex|acp|opencode   Override agent (default: auto-detect from API key)
+    --agent-model=MODEL   Model for the agent CLI (claude/gemini/codex), e.g. claude-opus-4-8
     --provider=docker|local Override provider (default: docker)
     --acp-command=CMD  ACP agent command (e.g., "gemini --acp")
     --opencode-agent=NAME   OpenCode agent (build|plan|explore)

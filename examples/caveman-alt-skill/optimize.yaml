@@ -8,7 +8,6 @@ optimizer:
   model: claude-opus-4-7
   max_iterations: 3
   candidates_per_iteration: 2
-  temperature: 0.4
 
 mutation:
   max_skill_bytes: 20000

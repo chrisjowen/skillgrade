@@ -26,6 +26,7 @@ interface RunOptions {
     threshold?: number;
     preset?: 'smoke' | 'reliable' | 'regression';
     agent?: string;      // override agent (gemini|claude|codex|acp|opencode)
+    agentModel?: string; // model for the agent CLI (claude/gemini/codex)
     provider?: string;   // override provider (docker|local)
     output?: string;     // output directory for reports and temp files
     grader?: string;     // filter graders by type (deterministic|llm_rubric)
@@ -144,6 +145,11 @@ export async function runEvals(dir: string, opts: RunOptions) {
 
         // Build agent config
         const agentConfig: AgentConfig = {};
+        // Agent model: CLI flag > task/default agent_model. Applies to claude/gemini/codex.
+        const agentModel = opts.agentModel || resolved.agent_model;
+        if (agentModel) {
+            agentConfig.model = agentModel;
+        }
         if (agentName === 'acp') {
             const acpCommand = opts.acpCommand || resolved.acp?.command;
             if (!acpCommand) {

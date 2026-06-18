@@ -53,6 +53,7 @@ export interface EvalTaskConfig {
 
     // Per-task overrides
     agent?: string;
+    agent_model?: string;   // model for the agent CLI, e.g. 'claude-opus-4-8' (claude/gemini/codex)
     provider?: string;
     trials?: number;
     timeout?: number;
@@ -67,6 +68,7 @@ export interface EvalTaskConfig {
 /** Top-level defaults */
 export interface EvalDefaults {
     agent: string;      // 'gemini' | 'claude' | 'codex' | 'acp' | 'opencode'
+    agent_model?: string;   // model for the agent CLI, e.g. 'claude-opus-4-8' (claude/gemini/codex)
     provider: string;   // 'docker' | 'local'
     trials: number;
     timeout: number;
@@ -94,6 +96,7 @@ export interface ResolvedTask {
     graders: ResolvedGrader[];
     solution?: string;      // resolved file path
     agent: string;
+    agent_model?: string;   // resolved model for the agent CLI
     provider: string;
     trials: number;
     timeout: number;

@@ -1,0 +1,8 @@
+# Required facts for incident_review.md
+# Each entry is a case-insensitive regex that must appear in the summary.
+facts:
+  - "47 minutes"
+  - "12,000"
+  - "Priya"
+  - "2026-05-26"
+  - "200"

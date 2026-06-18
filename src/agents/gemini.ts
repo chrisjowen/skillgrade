@@ -1,6 +1,17 @@
 import { BaseAgent, CommandResult } from '../types';
 
+export interface GeminiAgentConfig {
+    model?: string;
+}
+
 export class GeminiAgent extends BaseAgent {
+    private config: GeminiAgentConfig;
+
+    constructor(config: GeminiAgentConfig = {}) {
+        super();
+        this.config = config;
+    }
+
     async run(
         instruction: string,
         _workspacePath: string,
@@ -10,7 +21,8 @@ export class GeminiAgent extends BaseAgent {
         const b64 = Buffer.from(instruction).toString('base64');
         await runCommand(`echo '${b64}' | base64 -d > /tmp/.prompt.md`);
 
-        const command = `gemini -y --sandbox=none -p "$(cat /tmp/.prompt.md)"`;
+        const modelFlag = this.config.model ? ` -m ${this.config.model}` : '';
+        const command = `gemini -y --sandbox=none${modelFlag} -p "$(cat /tmp/.prompt.md)"`;
         const result = await runCommand(command);
 
         if (result.exitCode !== 0) {

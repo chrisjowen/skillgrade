@@ -1,0 +1,8 @@
+# Required facts for release_process.md
+# Each entry is a case-insensitive regex that must appear in the summary.
+facts:
+  - "Thursday"
+  - "regression"
+  - "sign-off"
+  - "2%"
+  - "roll back"

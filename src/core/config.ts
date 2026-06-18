@@ -151,6 +151,7 @@ function validateConfig(raw: any): EvalConfig {
             }),
             solution: t.solution,
             agent: t.agent,
+            agent_model: t.agent_model,
             provider: t.provider,
             trials: t.trials,
             timeout: t.timeout,
@@ -175,6 +176,7 @@ export async function resolveTask(
 ): Promise<ResolvedTask> {
     // Merge defaults with task overrides
     const agent = task.agent || defaults.agent;
+    const agent_model = task.agent_model || defaults.agent_model;
     const provider = task.provider || defaults.provider;
     const trials = task.trials ?? defaults.trials;
     const timeout = task.timeout ?? defaults.timeout;
@@ -225,6 +227,7 @@ export async function resolveTask(
         graders,
         solution,
         agent,
+        agent_model,
         provider,
         trials,
         timeout,

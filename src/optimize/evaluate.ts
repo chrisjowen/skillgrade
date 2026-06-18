@@ -57,6 +57,9 @@ export async function runEvalGroup(
         // throw propagates up to the caller rather than being swallowed as a
         // per-task process failure.
         const agentConfig: AgentConfig = {};
+        if (resolved.agent_model) {
+            agentConfig.model = resolved.agent_model;
+        }
         if (resolved.agent === 'acp') {
             if (!resolved.acp?.command) {
                 throw new Error('ACP agent requires a command. Set acp.command in eval.yaml');

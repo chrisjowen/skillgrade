@@ -1,12 +1,21 @@
 #!/bin/bash
 # Reads summary.md from the workspace and the source fixture, scores:
 #   40% compression, 40% required facts, 20% format.
-# Required facts are passed as a regex list via $FACTS (newline-separated).
+# Required facts come from a YAML file (a top-level `facts:` list) named in
+# $FACTS_FILE, or fall back to a newline-separated $FACTS env var.
 # Prints skillgrade JSON: {"score","details","checks"}.
 set -euo pipefail
 
 SUMMARY_FILE="${SUMMARY_FILE:-summary.md}"
 SOURCE_FILE="${SOURCE_FILE:-source.md}"
+FACTS_FILE="${FACTS_FILE:-}"
+
+# Load facts from a YAML list (`- value` lines, quotes optional) when a file is
+# given; otherwise use the $FACTS env var. No yq dependency.
+if [ -n "$FACTS_FILE" ] && [ -f "$FACTS_FILE" ]; then
+  FACTS=$(grep -E '^[[:space:]]*-[[:space:]]' "$FACTS_FILE" \
+    | sed -E 's/^[[:space:]]*-[[:space:]]*//; s/[[:space:]]*$//; s/^"(.*)"$/\1/; s/^'\''(.*)'\''$/\1/')
+fi
 
 if [ ! -f "$SUMMARY_FILE" ]; then
   echo '{"score":0,"details":"summary.md not found","checks":[{"name":"exists","passed":false,"message":"no summary.md"}]}'
