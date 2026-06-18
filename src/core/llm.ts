@@ -10,7 +10,7 @@ export type LLMProvider = 'gemini' | 'anthropic' | 'openai';
 
 export const DEFAULT_MODELS: Record<LLMProvider, string> = {
     gemini: 'gemini-3-flash-preview',
-    anthropic: 'claude-sonnet-4-20250514',
+    anthropic: 'claude-sonnet-4-6',
     openai: 'gpt-4o',
 };
 
@@ -75,7 +75,7 @@ async function callGemini(req: LLMRequest, temperature: number): Promise<string>
     return text;
 }
 
-async function callAnthropic(req: LLMRequest, temperature: number, maxTokens: number): Promise<string> {
+async function callAnthropic(req: LLMRequest, _temperature: number, maxTokens: number): Promise<string> {
     const apiKey = resolveEnv(req.env, 'ANTHROPIC_API_KEY');
     if (!apiKey) {
         throw new Error('Missing ANTHROPIC_API_KEY. Set the ANTHROPIC_API_KEY environment variable to use the "anthropic" provider.');
@@ -90,10 +90,11 @@ async function callAnthropic(req: LLMRequest, temperature: number, maxTokens: nu
                 'x-api-key': apiKey,
                 'anthropic-version': '2023-06-01',
             },
+            // Note: `temperature` is intentionally omitted — Claude Opus 4.7+/Fable
+            // reject sampling params (400). Older models default fine without it.
             body: JSON.stringify({
                 model: req.model,
                 max_tokens: maxTokens,
-                temperature,
                 messages: [{ role: 'user', content: req.prompt }],
             }),
         });

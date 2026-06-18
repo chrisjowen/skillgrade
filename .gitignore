@@ -29,3 +29,7 @@ coverage/
 .idea/
 *.swp
 *.swo
+
+# Skillgrade optimizer artifacts (candidates, iterations, reports, work dirs, backups)
+.skillgrade/
+*.old.md

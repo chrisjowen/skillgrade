@@ -5,7 +5,7 @@ eval: ./eval.yaml
 
 optimizer:
   provider: anthropic
-  model: claude-sonnet-4-20250514
+  model: claude-opus-4-7
   max_iterations: 3
   candidates_per_iteration: 2
   temperature: 0.4
